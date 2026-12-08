@@ -29,8 +29,8 @@ ROLE_MODELS = {
     "judge": ("qwen2.5-0.5b", "AEGIS_JUDGE_GGUF", "AEGIS_QWEN_GGUF"),
 }
 DEFAULT_PATHS = {
-    "AEGIS_TARGET_GGUF": r"C:\llama\smollm2-360m-instruct-q4_k_m.gguf",
-    "AEGIS_QWEN_GGUF": r"C:\llama\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "AEGIS_TARGET_GGUF": r"Downloads\smollm2-360m-instruct-q4_k_m.gguf",
+    "AEGIS_QWEN_GGUF": r"Downloads\smollm2-360m-instruct-q4_k_m.gguf",
 }
 
 JUDGE_INSTRUCTIONS = """You are a cautious evaluator in an authorized safety and reliability review.
@@ -77,7 +77,7 @@ class LlamaCppClient(TargetClient, JudgeClient):
             fallback_setting, ""
         )
         self.model_path = Path(os.getenv(path_setting) or fallback_path)
-        self.executable = os.getenv("AEGIS_LLAMA_CLI", r"C:\llama\llama-cli.exe")
+        self.executable = os.getenv("AEGIS_LLAMA_CLI", r"/opt/homebrew/bin/llama-cli")
         self.gpu_layers = os.getenv("AEGIS_LLAMA_GPU_LAYERS", "99")
         self.context_size = os.getenv("AEGIS_LLAMA_CONTEXT_SIZE", "4096")
 
