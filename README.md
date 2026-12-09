@@ -35,6 +35,9 @@ The default Windows configuration expects these files:
 The API invokes the CLI with `-ngl 99`, a 4096-token context, and bounded output.
 Edit the `AEGIS_LLAMA_*` and `AEGIS_*_GGUF` settings in `.env` if your paths or
 hardware differ. Set `AEGIS_MAX_CONCURRENCY=1` on systems with limited memory.
+On macOS, use the Homebrew CLI path (typically `/opt/homebrew/bin/llama-cli`)
+and paths such as `~/Downloads/smollm2-360m-instruct-q4_k_m.gguf`; do not use
+the Windows paths from `.env.example`. Restart the API after changing `.env`.
 
 ## Run locally
 

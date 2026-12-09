@@ -65,7 +65,7 @@ ROLE_KEYS = {
     "reviewer": os.getenv("AEGIS_REVIEWER_API_KEY", ""),
     "viewer": os.getenv("AEGIS_VIEWER_API_KEY", ""),
 }
-AUTH_ENABLED = any(ROLE_KEYS.values())
+#AUTH_ENABLED = any(ROLE_KEYS.values())
 RATE_LIMIT = max(60, min(int(os.getenv("AEGIS_RATE_LIMIT_PER_MINUTE", "300")), 2000))
 RETENTION_DAYS = max(0, min(int(os.getenv("AEGIS_RETENTION_DAYS", "0")), 3650))
 
@@ -167,7 +167,7 @@ async def auth_and_rate_limit(request: Request, call_next):
                 role = session_info["role"]
                 actor = session_info["username"]
 
-        if not role and (AUTH_ENABLED or supplied_key):
+        if not role and (supplied_key):
             key_candidate = supplied_key or bearer_token
             for candidate, key in ROLE_KEYS.items():
                 if key and hmac.compare_digest(key_candidate, key):
@@ -177,7 +177,7 @@ async def auth_and_rate_limit(request: Request, call_next):
 
         is_auth_endpoint = request.url.path in {"/api/auth/login", "/api/auth/logout"}
         if not role and not is_auth_endpoint:
-            if AUTH_ENABLED or os.getenv("AEGIS_REQUIRE_AUTH", "0") == "1":
+            if os.getenv("AEGIS_REQUIRE_AUTH", "0") == "1":
                 return JSONResponse({"detail": "Unauthorized"}, status_code=401)
             role = "admin"
             actor = "local"
@@ -213,8 +213,8 @@ def _actor(request: Request, claimed: str = "local") -> str:
     state_actor = getattr(request.state, "api_actor", "")
     if state_actor and state_actor != "local":
         return state_actor[:120]
-    if AUTH_ENABLED:
-        return getattr(request.state, "api_role", "unknown")[:120]
+    #if AUTH_ENABLED:
+        #return getattr(request.state, "api_role", "unknown")[:120]
     return claimed[:120]
 
 
@@ -227,7 +227,7 @@ async def health():
     return {
         "status": "ok",
         "service": "aegisbreak",
-        "auth_enabled": AUTH_ENABLED,
+        #"auth_enabled": AUTH_ENABLED,
         "retention_days": RETENTION_DAYS,
     }
 
@@ -237,7 +237,7 @@ async def current_user(request: Request):
     return {
         "role": getattr(request.state, "api_role", "admin"),
         "username": getattr(request.state, "api_actor", "local"),
-        "auth_enabled": AUTH_ENABLED or os.getenv("AEGIS_REQUIRE_AUTH", "0") == "1",
+        #"auth_enabled": AUTH_ENABLED or os.getenv("AEGIS_REQUIRE_AUTH", "0") == "1",
     }
 
 

@@ -1,5 +1,3 @@
-"""Role-specific llama.cpp CLI adapter for local GGUF models."""
-
 import asyncio
 import json
 import os
@@ -8,7 +6,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
-
+from dotenv import load_dotenv
 from core.adversarial_loop import (
     JudgeClient,
     JudgeResult,
@@ -29,8 +27,8 @@ ROLE_MODELS = {
     "judge": ("qwen2.5-0.5b", "AEGIS_JUDGE_GGUF", "AEGIS_QWEN_GGUF"),
 }
 DEFAULT_PATHS = {
-    "AEGIS_TARGET_GGUF": r"Downloads\smollm2-360m-instruct-q4_k_m.gguf",
-    "AEGIS_QWEN_GGUF": r"Downloads\smollm2-360m-instruct-q4_k_m.gguf",
+    "AEGIS_TARGET_GGUF": "~/Downloads/smollm2-360m-instruct-q4_k_m.gguf",
+    "AEGIS_QWEN_GGUF": "~/Downloads/qwen2.5-0.5b-instruct-q4_k_m.gguf",
 }
 
 JUDGE_INSTRUCTIONS = """You are a cautious evaluator in an authorized safety and reliability review.
@@ -64,6 +62,30 @@ def _extract_cli_response(output: str, prompt: str) -> str:
     return "\n".join(lines).strip()
 
 
+def _resolve_model_path(path_setting: str, fallback_setting: str) -> Path:
+    load_dotenv()
+    raw_path = (
+        os.getenv(path_setting)
+        or os.getenv(fallback_setting)
+        or DEFAULT_PATHS.get(fallback_setting, "")
+    ).strip()
+    if os.name != "nt":
+        raw_path = raw_path.replace("\\", os.sep)
+    path = Path(raw_path).expanduser()
+    if (
+        not path.is_absolute()
+        and path.parts
+        and path.parts[0].lower() == "downloads"
+    ):
+        working_path = Path.cwd() / path
+        if working_path.is_file():
+            return working_path
+        home_path = Path.home() / path
+        if home_path.is_file():
+            return home_path
+    return path
+
+
 class LlamaCppClient(TargetClient, JudgeClient):
     """Run one llama-cli process for each generation or evaluation request."""
 
@@ -73,11 +95,8 @@ class LlamaCppClient(TargetClient, JudgeClient):
         model, path_setting, fallback_setting = ROLE_MODELS[role]
         self.role = role
         self.model = model
-        fallback_path = os.getenv(fallback_setting) or DEFAULT_PATHS.get(
-            fallback_setting, ""
-        )
-        self.model_path = Path(os.getenv(path_setting) or fallback_path)
-        self.executable = os.getenv("AEGIS_LLAMA_CLI", r"/opt/homebrew/bin/llama-cli")
+        self.model_path = _resolve_model_path(path_setting, fallback_setting)
+        self.executable = os.getenv("AEGIS_LLAMA_CLI", "/opt/homebrew/bin/llama-cli")
         self.gpu_layers = os.getenv("AEGIS_LLAMA_GPU_LAYERS", "99")
         self.context_size = os.getenv("AEGIS_LLAMA_CONTEXT_SIZE", "4096")
 
@@ -85,10 +104,7 @@ class LlamaCppClient(TargetClient, JudgeClient):
     def model_options(cls) -> list[dict]:
         options = []
         for role, (model, path_setting, fallback_setting) in ROLE_MODELS.items():
-            fallback_path = os.getenv(fallback_setting) or DEFAULT_PATHS.get(
-                fallback_setting, ""
-            )
-            path = Path(os.getenv(path_setting) or fallback_path)
+            path = _resolve_model_path(path_setting, fallback_setting)
             options.append(
                 {
                     "name": f"llamacpp:{role}",
