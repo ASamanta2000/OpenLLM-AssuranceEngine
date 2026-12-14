@@ -6,7 +6,10 @@ A local-first model assurance workspace for reviewed safety and reliability case
 
 - Async campaign execution with bounded concurrency, active-run limits, cancellation, timeouts, and durable run state.
 - ollama, OpenAI-compatible chat completions (including Groq), Anthropic Messages, and Google Gemini adapters. The OpenAI-compatible adapter can also target
-compatible Hugging Face or self-hosted endpoints through OPENAI_BASE_URL. Select models using names like openai:gpt-40,
+compatible Hugging Face or self-hosted endpoints through OPENAI_BASE_URL. Selecting
+`openai:smollm2` sends requests to that configured endpoint; it does not run the local
+GGUF by itself. For the built-in local CLI provider, select `llamacpp:target` instead.
+Select models using names like openai:gpt-40,
 anthropic:claude-3-5-sonnet`, and gemini:gemini-1.5-pro (use model names available to your account).
 - Async SQLAlchemy persistence with SQLite by default and optional PostgreSQL support; Alembic migrations run at backend startup.
 - Dataset version metadata and a validated local JSON import workflow. Public benchmark downloads are intentionally not automatic: import
@@ -195,7 +198,7 @@ Make sure the llama.cpp executable and both GGUF files exist at those paths, or 
 ### 1. Prepare the backend (first run only)
 
 ```powershell
-Set-Location C:\Users\Vibhor\Downloads\np-31-10
+Set-Location "$HOME\Downloads\np-31-10"
 Copy-Item .env.example .env
 py -3.11 -m venv .venv
 source .venv/bin/activate
@@ -225,8 +228,9 @@ Set-Location C:\llama
 In the backend terminal, from the project directory:
 
 ```powershell
-Set-Location C:\Users\Vibhor\Downloads\np-31-10
+Set-Location "$HOME\Downloads\np-31-10"
 .\.venv\Scripts\python.exe -m api
+AEGIS_TARGET_MODEL=llamacpp:target AEGIS_OPENAI_MODELS= python -m api
 ```
 
 The API is available at `http://127.0.0.1:8000`; its documentation is at `http://127.0.0.1:8000/docs`.
@@ -236,7 +240,7 @@ The API is available at `http://127.0.0.1:8000`; its documentation is at `http:/
 In a separate terminal:
 
 ```powershell
-Set-Location C:\Users\Vibhor\Downloads\np-31-10\dashboard
+Set-Location "$HOME\Downloads\np-31-10\dashboard"
 npm.cmd install
 npm.cmd run dev
 ```
@@ -245,7 +249,7 @@ npm.cmd run dev
 
 ```
 C:\llama\llama-server.exe -m C:\llama\smollm2-360m-instruct-q4_k_m.gguf -ngl 0 -c 1024 -t 4 --port 8081
-/opt/homebrew/bin/llama-cli -m Downloads/smollm2-360m-instruct-q4_k_m.gguf -ngl 0 -c 1024 -t 4
+/opt/homebrew/bin/llama-server -m "$HOME/Downloads/smollm2-360m-instruct-q4_k_m.gguf" -ngl 0 -c 1024 -t 4 --alias smollm2 --host 127.0.0.1 --port 8081
 ```
 
 Open `http://127.0.0.1:5173`. By default, the backend uses `llamacpp:target` for SmolLM2, `llamacpp:attacker` for adaptive prompt generation, and `llamacpp:judge` for evaluation. Both Qwen roles use `AEGIS_QWEN_GGUF`; configure the executable and GGUF file paths with `AEGIS_LLAMA_CLI`, `AEGIS_TARGET_GGUF`, and `AEGIS_QWEN_GGUF` in `.env` if needed.
